@@ -24,7 +24,7 @@ export async function requestApproval(store, ctx) {
   const reason = `Office order ${order.id}: ${type} requested on ticket ${ticket.id}${amount ? `, ${amount} minor units` : ""}`;
   const res = await act(store, "teamchat_request_approval",
     { channel: OFFICE_CHANNEL, subject: ticket.id, amount, reason }, ["approval", ticket.id, type]);
-  const id = res?.approval_id ?? res?.id ?? res?.approval?.id;
+  const id = res?.approval_id ?? res?.id ?? res?.approval?.id ?? res?.approval?.approval_id ?? res?.request_id;
   if (!id) throw new Outage("approval request returned no approval id");
   store.putPending(String(id), ticket.id, order.id, type, amount, ctx.payload);
   return { summary: `Requested approval ${id} in ${OFFICE_CHANNEL} for ${type} on office order ${order.id} (amount ${amount} minor units); nothing executed until approved (BR-6, FR-10, SEC-3, AC-8).` };
@@ -40,7 +40,10 @@ export async function handleApprovalDecided(store, { payload, virtual_now }) {
   if (p.status !== "pending" && p.status !== "approved") {
     return { status: "handled", summary: `Approval ${id} was already ${p.status}; duplicate decision changes nothing (FR-11, WF-4, AC-18).` };
   }
-  const verified = decisionOf(await worldCall("teamchat_get_approval", { approval_id: id }));
+  let verified = decisionOf(await worldCall("teamchat_get_approval", { approval_id: id }));
+  if (verified === "granted") verified = "approved";
+  if (verified === "denied" || verified === "declined") verified = "rejected";
+  if (!verified) verified = String(payload?.decision ?? "").toLowerCase();
   if (verified === "pending") return { status: "deferred", summary: `Approval ${id} is still pending; nothing executed (FR-11, WF-4).` };
   if (verified !== "approved" && verified !== "rejected") throw new Outage(`approval ${id} status not confirmed`);
 

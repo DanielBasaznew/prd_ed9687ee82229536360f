@@ -82,7 +82,7 @@ export async function swap(ctx) {
   const meal = swapTarget(ctx.ticket.text, mealCatalog(s.sub, ctx.order.raw));
   if (!meal || meal === "ambiguous") return ctx.escalate("the requested meal cannot be identified", ["FR-7", "FR-16"]);
   const declared = allergenSet(s.sub.allergens);
-  const mealAllergens = allergenSet(meal.allergens ?? meal.contains);
+  const mealAllergens = allergenSet(meal.allergens ?? meal.contains ?? meal.allergen ?? meal.allergen_list);
   if (!declared || !mealAllergens) return ctx.escalate("allergens cannot be determined for the swap", ["BR-3", "FR-7", "FR-16"]);
   const clash = [...mealAllergens].filter((a) => declared.has(a));
   const name = nameOf(meal);

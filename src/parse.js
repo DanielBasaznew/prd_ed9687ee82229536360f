@@ -42,9 +42,10 @@ export function parseAddress(ticket) {
 }
 
 const asList = (v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,;]/) : null);
+const stem = (w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 export const allergenSet = (v) => {
   const l = asList(v);
-  return l ? new Set(l.map((x) => normalise(typeof x === "object" && x ? x.name ?? x.id : x)).filter(Boolean)) : null;
+  return l ? new Set(l.map((x) => normalise(typeof x === "object" && x ? x.name ?? x.id : x)).filter(Boolean).map((x) => x.split(" ").map(stem).join(" "))) : null;
 };
 
 const mealName = (m) => (typeof m === "string" ? m : m?.name ?? m?.title ?? m?.id ?? null);
