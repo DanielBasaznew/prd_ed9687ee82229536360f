@@ -3,8 +3,15 @@ import { pathToFileURL } from "node:url";
 import { openStore } from "./db.js";
 import { Outage, isTransient } from "./gateway.js";
 import { handleTicketCreated } from "./intake.js";
+import { handleApprovalDecided, handleRefundSettled } from "./office.js";
+import { handlePackingReport } from "./report.js";
 
-const KINDS = { "ticket.created": handleTicketCreated };
+const KINDS = {
+  "ticket.created": handleTicketCreated,
+  "approval.decided": handleApprovalDecided,
+  "refund.settled": handleRefundSettled,
+  "schedule.packing_report": handlePackingReport,
+};
 
 export function createApp(stateDir = process.env.PRODUCT_STATE_DIR ?? "./state") {
   const store = openStore(stateDir);

@@ -6,7 +6,7 @@ import { mealCatalog, matchesText, nameOf } from "./parse.js";
 const priceOf = (m) => [m?.price, m?.price_minor, m?.unit_price, m?.amount].find((v) => Number.isInteger(v) && v > 0) ?? null;
 
 /** The meal the complaint is about and its price, or null when it cannot be determined (A-1). */
-async function findMeal(ctx) {
+export async function findMeal(ctx) {
   const text = normalise(ctx.ticket.text);
   const o = ctx.order.raw ?? {};
   let sub = {};

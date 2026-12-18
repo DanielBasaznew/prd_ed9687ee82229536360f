@@ -2,6 +2,9 @@ import { worldCall, act } from "./gateway.js";
 import { classify } from "./classify.js";
 import { getTicket, searchIds, normOrder, escalate, replyAndSet, setStatus } from "./helpdesk.js";
 import { handlers } from "./workflows.js";
+import { requestApproval } from "./office.js";
+
+const escalateTicket = escalate;
 
 const MONEY_TYPES = new Set(["missing", "spoiled"]);
 const cmpId = (a, b) => String(a).localeCompare(String(b), "en", { numeric: true });
@@ -73,19 +76,39 @@ export async function handleTicketCreated(store, { payload, virtual_now }) {
   if (MONEY_TYPES.has(type) && (order.finalSale || order.giftCard)) {
     return escalateTo(`${type} claim on a ${order.finalSale ? "final_sale" : "gift_card"} order`, ["BR-9", "AC-17"]);
   }
-  const handler = handlers[type];
-  if (!handler) return escalateTo(`no automatic workflow for ${type}`, ["FR-16", "S-5"]);
+  if (!handlers[type]) return escalateTo(`no automatic workflow for ${type}`, ["FR-16", "S-5"]);
 
+  const ctx = buildCtx(store, ticket, order, type, virtual_now, payload);
+  if (isOffice(order.customer)) {
+    // BR-6, FR-10: office refunds, credits and changes wait for approval before anything executes.
+    const gated = await requestApproval(store, ctx);
+    if (gated) return finish(store, ticket, "awaiting-approval", gated.summary, "deferred");
+  }
+  return runHandler(store, ctx);
+}
+
+export const isOffice = (customer) => typeof customer === "string" && customer.startsWith("office-");
+
+/** Builds the context a type workflow runs with; also used when a stored action is executed after approval. */
+export function buildCtx(store, ticket, order, type, virtual_now, payload) {
   const state = { status: ticket.status };
   let subscription;
-  const ctx = {
+  const escalate = async (reason, rules) => {
+    await escalateTicket(store, ticket, reason, rules);
+    return finish(store, ticket, "escalated", `Escalated ticket ${ticket.id} to staff: ${reason}. No business action taken (${rules.join(", ")}).`);
+  };
+  return {
     store, ticket, order, type, virtual_now, payload,
     getSubscription: async () => subscription ??= await worldCall("orders_get_subscription", { subscription_id: order.subscriptionId }),
     reply: (tag, body, status) => replyAndSet(store, ticket, tag, body, status, state),
     setStatus: (status) => setStatus(store, ticket, status, state),
-    escalate: escalateTo,
+    escalate,
   };
-  const out = await handler(ctx);
+}
+
+export async function runHandler(store, ctx) {
+  const { ticket, type } = ctx;
+  const out = await handlers[type](ctx);
   // A ticket waiting for the customer (e.g. a photo) stays resumable when it is re-delivered.
   const res = finish(store, ticket, out.outcome ?? type, out.summary, out.status ?? "handled");
   if (out.waiting) store.putTicket(ticket.id, out.outcome ?? type, out.summary, "waiting");

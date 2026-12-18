@@ -7,8 +7,8 @@ import path from "node:path";
 export async function startWorld(data) {
   const calls = [];
   const done = new Map();
-  const world = { calls, data, fail: null };
-  const STATE = new Set(["helpdesk_merge", "helpdesk_reply", "helpdesk_set_status", "teamchat_post", "payments_refund", "payments_issue_credit", "subscription_skip", "subscription_pause", "subscription_cancel", "subscription_swap", "orders_update_address"]);
+  const world = { calls, data, fail: null, seq: 0 };
+  const STATE = new Set(["teamchat_request_approval", "kitchen_file_packing_report", "helpdesk_merge", "helpdesk_reply", "helpdesk_set_status", "teamchat_post", "payments_refund", "payments_issue_credit", "subscription_skip", "subscription_pause", "subscription_cancel", "subscription_swap", "orders_update_address"]);
   const server = http.createServer((req, res) => {
     let raw = "";
     req.on("data", (d) => { raw += d; });
@@ -22,6 +22,8 @@ export async function startWorld(data) {
       let result;
       if (tool === "helpdesk_get_ticket") result = data.tickets[args.ticket_id];
       else if (tool === "helpdesk_search") result = { ticket_ids: Object.values(data.tickets).filter((t) => t.order_id === args.query || t.customer === args.query).map((t) => t.id) };
+      else if (tool === "teamchat_request_approval") result = { approval_id: `appr-${++world.seq}` };
+      else if (tool === "teamchat_get_approval") result = data.approvals?.[args.approval_id];
       else if (tool === "orders_get") result = data.orders[args.order_id];
       else if (tool === "kitchen_get_cutoffs" && data.cutoffs) result = data.cutoffs;
       else if (tool === "orders_get_subscription" && data.subs) result = data.subs[args.subscription_id];
