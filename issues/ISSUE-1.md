@@ -1,6 +1,6 @@
 # #1 Service foundation: /deliver contract, idempotency ledger, world client, ticket intake, duplicates, escalation, replies and outage handling
 
-- State: open
+- State: closed (by the commit with the trailer "Issue: #1" that changes this line)
 - Order: larkspur-order-1
 - Run: 01a28a0b-2647-72df-92b9-e4e46e2322e9
 - Remote: https://github.com/DanielBasaznew/prd_ed9687ee82229536360f/issues/1
