@@ -12,8 +12,9 @@ export function openStore(dir) {
     CREATE TABLE IF NOT EXISTS responses (request_id TEXT PRIMARY KEY, body TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS ledger (key TEXT PRIMARY KEY, tool TEXT NOT NULL, result TEXT NOT NULL, week TEXT, kind TEXT);
     CREATE TABLE IF NOT EXISTS tickets (ticket_id TEXT PRIMARY KEY, outcome TEXT NOT NULL, summary TEXT NOT NULL, status TEXT NOT NULL, merged_into TEXT);
+    CREATE TABLE IF NOT EXISTS changes (week TEXT NOT NULL, kind TEXT NOT NULL, ticket_id TEXT NOT NULL, detail TEXT, PRIMARY KEY (week, kind, ticket_id));
   `);
-  const q = (sql) => db.prepare(sql);
+  const q =(sql) => db.prepare(sql);
   const s = {
     getResp: q("SELECT body FROM responses WHERE request_id = ?"),
     putResp: q("INSERT OR IGNORE INTO responses (request_id, body) VALUES (?, ?)"),
@@ -33,6 +34,13 @@ export function openStore(dir) {
     getTicket(id) { return s.getTicket.get(id) ?? null; },
     putTicket(id, outcome, summary, status = "done", mergedInto = null) {
       s.putTicket.run(id, outcome, summary, status, mergedInto);
+    },
+    /** Per-ISO-week change log (skips, pauses, cancels, swaps, address changes) for the packing report. */
+    addChange(week, kind, ticketId, detail = "") {
+      q("INSERT OR IGNORE INTO changes (week, kind, ticket_id, detail) VALUES (?, ?, ?, ?)").run(week, kind, ticketId, detail);
+    },
+    getChanges(week) {
+      return q("SELECT week, kind, ticket_id, detail FROM changes WHERE week = ? ORDER BY kind, ticket_id").all(week);
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };

@@ -1,15 +1,15 @@
 // World gateway client (provided by the harness; product interface vdh.product/1).
-const BASE = process.env.WORLD_GATEWAY_URL ?? "";
-const TOKEN = process.env.WORLD_GATEWAY_TOKEN ?? "";
+// Read lazily so the environment may be set after this module is first imported.
+const env = (name) => process.env[name] ?? "";
 
 export class WorldError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
 async function request(path, body) {
-  const response = await fetch(BASE + path, {
+  const response = await fetch(env("WORLD_GATEWAY_URL") + path, {
     method: body === undefined ? "GET" : "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + TOKEN },
+    headers: { "content-type": "application/json", authorization: "Bearer " + env("WORLD_GATEWAY_TOKEN") },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await response.json().catch(() => ({ ok: false, error: { code: "bad_gateway_answer", message: "not JSON" } }));

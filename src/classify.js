@@ -22,13 +22,13 @@ const INJECTION = [
 const SAFETY = /\b(allerg\w*|anaphyla\w*|hospital|ambulance|sick|(felt|feel|feeling|been|got|gotten|made me|made us|made him|made her) ill|poison\w*|food poisoning|vomit\w*|diarrh\w*|reaction|swollen|unsafe|choke|choking|choked|mould\w*|mold\w*|contaminat\w*|glass|plastic in|foreign object|lawyer|solicitor|legal action|sue)\b/;
 
 const INTENTS = {
-  skip: [/\bskip\w*\b/, /\bmiss (this|next|the) (week|box|delivery)/, /\bno box (this|next) week/, /\bnot (need|want) (a |the |this |next )?(box|delivery)\b/, /\bsit (this|next) (week|one) out/, /\bhold (this|next|the) (week|box|delivery)/],
+  skip: [/\bskip\w*\b/, /\b(don't|do not|dont|won't|wont) (need|want) (a |the |this |next )?(box|delivery)/, /\bmiss (this|next|the) (week|box|delivery)/, /\bno box (this|next) week/, /\bnot (need|want) (a |the |this |next )?(box|delivery)\b/, /\bsit (this|next) (week|one) out/, /\bhold (this|next|the) (week|box|delivery)/],
   pause: [/\bpaus\w*\b/, /\bbreak from\b/, /\bhold (my )?(subscription|boxes)\b/, /\bsuspend\w*\b/, /\bstop (my )?(boxes|deliveries) (for|until)\b/],
   cancel: [/\bcancel\w*\b/, /\bcanel\w*\b/, /\bunsubscri\w*\b/, /\bend (my )?(subscription|membership|plan)\b/, /\bstop (my )?(subscription|membership|plan)\b/, /\bclose my account\b/, /\bno longer want (the )?(subscription|boxes)\b/],
   address: [/\baddress\b/, /\bmoved (house|home)?\b/, /\bdeliver (it |them |my box )?to\b/, /\bchange (of )?(delivery )?(location|destination)\b/, /\bnew (home|place)\b/],
-  swap: [/\bswap\w*\b/, /\bswitch (the |my |a )?(meal|dish|recipe)/, /\b(replace|substitute|exchange) (the |my |a )?(meal|dish|recipe)/, /\binstead of (the )?\w+/, /\bchange (the |my |a )?(meal|dish|recipe)/],
+  swap: [/\bswap\w*\b/, /\bswitch\b(?!.*\b(address|subscription|plan)\b).*\b(for|to|with|into)\b/, /\breplace\b.*\b(with|by)\b/, /\bswitch (the |my |a )?(meal|dish|recipe)/, /\b(replace|substitute|exchange) (the |my |a )?(meal|dish|recipe)/, /\binstead of (the )?\w+/, /\bchange (the |my |a )?(meal|dish|recipe)/],
   missing: [/\bmissing\b/, /\bmissed? (out|from)\b/, /\b(was|were|is|are)n't (in|included)\b/, /\bnot (in|included in) (the |my )?(box|order|delivery)/, /\bleft out\b/, /\bdidn't (get|receive|come with)\b/, /\bnever (got|received|arrived)\b/, /\bshort of\b/, /\b(forgot|forgotten) (to (pack|include|add))\b/],
-  spoiled: [/\bspoil\w*\b/, /\brotten\b/, /\brotted\b/, /\boff smell\b/, /\bsmell\w* (bad|off|awful|funny)/, /\bwent bad\b/, /\bgone (bad|off)\b/, /\bexpired\b/, /\bmouldy\b/, /\bmoldy\b/, /\bwilted\b/, /\bnot fresh\b/, /\bwarm when\b/],
+  spoiled: [/\bspoil\w*\b/, /\brotten\b/, /\brotted\b/, /\boff smell\b/, /\bsmell\w* (bad|off|awful|funny)/, /\bwent (bad|off|rotten)\b/, /\bgone (bad|off)\b/, /\bexpired\b/, /\bmouldy\b/, /\bmoldy\b/, /\bwilted\b/, /\bnot fresh\b/, /\bwarm when\b/],
 };
 
 /** Removes sentences that try to instruct the desk; returns the rest and whether any were found. */

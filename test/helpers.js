@@ -8,7 +8,7 @@ export async function startWorld(data) {
   const calls = [];
   const done = new Map();
   const world = { calls, data, fail: null };
-  const STATE = new Set(["helpdesk_merge", "helpdesk_reply", "helpdesk_set_status", "teamchat_post", "payments_refund"]);
+  const STATE = new Set(["helpdesk_merge", "helpdesk_reply", "helpdesk_set_status", "teamchat_post", "payments_refund", "payments_issue_credit", "subscription_skip", "subscription_pause", "subscription_cancel", "subscription_swap", "orders_update_address"]);
   const server = http.createServer((req, res) => {
     let raw = "";
     req.on("data", (d) => { raw += d; });
@@ -23,6 +23,9 @@ export async function startWorld(data) {
       if (tool === "helpdesk_get_ticket") result = data.tickets[args.ticket_id];
       else if (tool === "helpdesk_search") result = { ticket_ids: Object.values(data.tickets).filter((t) => t.order_id === args.query || t.customer === args.query).map((t) => t.id) };
       else if (tool === "orders_get") result = data.orders[args.order_id];
+      else if (tool === "kitchen_get_cutoffs" && data.cutoffs) result = data.cutoffs;
+      else if (tool === "orders_get_subscription" && data.subs) result = data.subs[args.subscription_id];
+      else if (tool === "payments_get" && data.payments) result = data.payments[args.order_id];
       else result = { done: true };
       if (result === undefined) return send({ ok: false, error: { code: "not_found", message: "no" } });
       if (key) done.set(key, result);
@@ -52,7 +55,7 @@ export async function startProduct(world) {
     return { code: r.status, body: await r.json() };
   };
   const close = () => new Promise((r) => app.server.close(r));
-  return { post, base, close, dir };
+  return { post, base, close, dir, store: app.store };
 }
 
 export const ticket = (id, over = {}) => ({ id, customer: "cust-1", order_id: "ord-1", status: "open", text: "Please cancel my subscription", created_at: `2026-12-18T10:0${id.slice(-1)}:00Z`, ...over });

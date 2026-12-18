@@ -86,5 +86,8 @@ export async function handleTicketCreated(store, { payload, virtual_now }) {
     escalate: escalateTo,
   };
   const out = await handler(ctx);
-  return finish(store, ticket, out.outcome ?? type, out.summary, out.status ?? "handled");
+  // A ticket waiting for the customer (e.g. a photo) stays resumable when it is re-delivered.
+  const res = finish(store, ticket, out.outcome ?? type, out.summary, out.status ?? "handled");
+  if (out.waiting) store.putTicket(ticket.id, out.outcome ?? type, out.summary, "waiting");
+  return res;
 }
