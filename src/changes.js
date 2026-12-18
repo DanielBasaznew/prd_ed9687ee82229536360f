@@ -76,6 +76,20 @@ export async function address(ctx) {
   return done(ctx, "FR-6", s.box, `Address updated on ${ctx.order.id}.`);
 }
 
+/** True when the requested swap would clearly hit a declared allergen (a refusal changes nothing, so needs no approval). */
+export async function swapWouldConflict(ctx) {
+  try {
+    if (!ctx.order.subscriptionId) return false;
+    const sub = unwrapSub(await ctx.getSubscription());
+    if (sub.customer !== ctx.ticket.customer && sub.customer_id !== ctx.ticket.customer) return false;
+    const meal = swapTarget(ctx.ticket.text, mealCatalog(sub, ctx.order.raw));
+    if (!meal || meal === "ambiguous") return false;
+    const declared = allergenSet(sub.allergens);
+    const ma = allergenSet(meal.allergens ?? meal.contains ?? meal.allergen ?? meal.allergen_list);
+    return !!declared && !!ma && [...ma].some((a) => declared.has(a));
+  } catch { return false; }
+}
+
 export async function swap(ctx) {
   const s = await setup(ctx, ["BR-3", "FR-7"]);
   if (s.out) return s.out;
@@ -84,7 +98,7 @@ export async function swap(ctx) {
   const declared = allergenSet(s.sub.allergens);
   const mealAllergens = allergenSet(meal.allergens ?? meal.contains ?? meal.allergen ?? meal.allergen_list);
   if (!declared || !mealAllergens) return ctx.escalate("allergens cannot be determined for the swap", ["BR-3", "FR-7", "FR-16"]);
-  const clash = [...mealAllergens].filter((a) => declared.has(a));
+  const clash = [...(mealAllergens ?? [])].filter((a) => declared.has(a));
   const name = nameOf(meal);
   if (clash.length) {
     await ctx.reply("swap-refused", `We can't swap to ${name} because it contains ${clash.join(", ")}, which your subscription lists as an allergen. Your box stays as it is, and we're happy to help you pick another meal.`, "solved");

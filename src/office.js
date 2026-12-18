@@ -2,6 +2,7 @@
 import { worldCall, act, Outage } from "./gateway.js";
 import { findMeal } from "./complaints.js";
 import { getTicket, normOrder, replyAndSet } from "./helpdesk.js";
+import { swapWouldConflict } from "./changes.js";
 import { buildCtx, runHandler } from "./intake.js";
 
 export const OFFICE_CHANNEL = "#office-orders";
@@ -14,6 +15,7 @@ export async function requestApproval(store, ctx) {
   const { ticket, order, type } = ctx;
   const existing = store.getPendingByTicket(ticket.id);
   if (existing) return { summary: `Approval ${existing.approval_id} already requested for ${ticket.id}; waiting (BR-6, FR-10).` };
+  if (type === "swap" && await swapWouldConflict(ctx)) return null; // refusal moves nothing (BR-3)
   let amount = 0;
   if (type === "missing" || type === "spoiled") {
     if (type === "spoiled" && !ticket.hasPhoto) return null; // only asks for a photo, no money moves
